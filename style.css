@@ -1,0 +1,43 @@
+/* "הוספה ליומן": one event, and the ways to add it. Light or dark by the system; right-to-left. No outside files. */
+:root {
+  --bg: #f4f5f2; --card: #fff; --ink: #1d2427; --muted: #5f6b70; --line: #e1e4de; --accent: #2b6f6b;
+  --accent-soft: #e2efed; --hover: #eef1ec; --alert: #c2412d;
+  --shadow: 0 1px 2px rgb(20 30 30 / .05), 0 4px 16px rgb(20 30 30 / .06);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14181a; --card: #1b2023; --ink: #e5eae8; --muted: #97a3a6; --line: #2a3236; --accent: #6cc0b8;
+    --accent-soft: #1d3331; --hover: #222a2d; --alert: #f07a64; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .25);
+    color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif; background: var(--bg);
+  color: var(--ink); -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+.page { max-width: 520px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px 40px; }
+
+.event { display: flex; gap: 16px; align-items: center; background: var(--card); border: 1px solid var(--line);
+  border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
+.date-tile { flex: none; width: 68px; border-radius: 14px; overflow: hidden; text-align: center; background: var(--card);
+  border: 1px solid var(--line); }
+.date-tile span { display: block; background: var(--accent); color: var(--card); font-size: .8rem; font-weight: 700; padding: 3px 0; }
+.date-tile b { display: block; font-size: 1.9rem; line-height: 1.5; }
+h1 { margin: 0 0 2px; font-size: 1.3rem; line-height: 1.3; }
+.when, .where { margin: 0; color: var(--muted); }
+
+.choices { margin-top: 22px; display: grid; gap: 10px; }
+.choices h2 { margin: 0 4px 2px; font-size: .95rem; color: var(--muted); font-weight: 600; }
+.choice { display: flex; gap: 14px; align-items: center; padding: 14px 16px; min-height: 68px; border-radius: 14px;
+  background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; cursor: pointer;
+  box-shadow: var(--shadow); transition: background .15s, border-color .15s; }
+.choice:hover, .choice:focus-visible { background: var(--hover); border-color: var(--accent); outline: none; }
+.choice svg { flex: none; width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: var(--accent-soft);
+  color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.choice span { display: grid; }
+.choice b { font-size: 1.05rem; }
+.choice small { color: var(--muted); font-size: .86rem; }
+a.choice:first-of-type { border-color: var(--accent); }
+button.choice { font: inherit; text-align: start; width: 100%; }
+
+.bad { color: var(--alert); font-weight: 600; text-align: center; margin-top: 30px; }
+.foot { margin-top: 22px; color: var(--muted); font-size: .82rem; text-align: center; }
