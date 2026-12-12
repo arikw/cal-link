@@ -1,4 +1,4 @@
-/* "הוספה ליומן": one event, and the ways to add it. Light or dark by the system; right-to-left. No outside files. */
+/* cal-link: one event or task, and the ways to add it. Light or dark by the system; English or Hebrew (right-to-left). No outside files. */
 :root {
   --bg: #f4f5f2; --card: #fff; --ink: #1d2427; --muted: #5f6b70; --line: #e1e4de; --accent: #2b6f6b;
   --accent-soft: #e2efed; --hover: #eef1ec; --alert: #c2412d;
@@ -48,6 +48,7 @@ button.choice { font: inherit; text-align: start; width: 100%; }
   border-top-color: var(--accent); animation: spin .8s linear infinite; }
 .bar { position: absolute; inset: auto 0 0 auto; height: 4px; width: 100%; background: var(--accent);
   transform-origin: right; animation: bar var(--wait, 3s) linear forwards; }
+[dir=ltr] .bar { inset: auto auto 0 0; transform-origin: left; }
 .auto.stopped .spin { animation: none; border-top-color: var(--line); }
 .auto.stopped .bar { animation: none; transform: scaleX(0); }
 @keyframes spin { to { transform: rotate(360deg); } }

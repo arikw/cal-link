@@ -1,13 +1,66 @@
 // cal-link: one event or task in the link's #fragment (never sent to any server), shown with the ways to add it.
 // The fragment: base64url of UTF-8 lines. An event: "1", title, date YYYYMMDD, start HHMM or "", end HHMM or "",
 // location or "". A task: "2", title, due date YYYYMMDD or "", due time HHMM or "", notes or "".
-// Times are local to Asia/Jerusalem. Text goes in with textContent only.
+// Times are local to Asia/Jerusalem. Text goes in with textContent only. English, or Hebrew with ?lang=he.
 "use strict";
 (() => {
   const TZ = "Asia/Jerusalem";
-  const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
-  const MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
   const $ = (id) => document.getElementById(id);
+
+  // The language: English, or Hebrew with ?lang=he (also ?he) before the #.
+  const q = new URLSearchParams(location.search);
+  const LANG = (q.get("lang") || (q.has("he") ? "he" : "")).toLowerCase() === "he" ? "he" : "en";
+  const T = {
+    en: {
+      titleEvent: "Add to calendar", titleTask: "Add to tasks", choicesEvent: "Add to…", choicesTask: "Add to tasks…",
+      phoneEvent: "Phone calendar", phoneEventHint: "Opens \"new event\" in your calendar app, already filled in",
+      phoneTask: "Phone tasks app", phoneTaskHint: "Opens \"new task\" in your tasks app, already filled in",
+      googleHint: "Android with a Google account, or in the browser",
+      icsEvent: "Calendar file (.ics)", icsEventHint: "Thunderbird, Apple Calendar on iPhone and Mac, any calendar program",
+      icsTask: "Task file (.ics)", icsTaskHint: "A tasks app on the phone, Thunderbird on the computer, any task program",
+      outlookHint: "Outlook.com or Microsoft 365, in the browser",
+      copy: "Copy the text", copyHint: "To paste into any tasks or notes app", copied: "Copied ✓", copyFail: "Could not copy",
+      autoOpening: "Opening in the app…", autoHint: "Touch the screen to stop and stay here",
+      autoStopped: "Staying here", autoStoppedHint: "Pick one below",
+      autoOpened: "Opened in the app", autoOpenedHint: "Didn't open? Tap the button below",
+      bad: "This link is incomplete. Ask for the message again.",
+      footEvent: "The event's details are only in the link itself: this page neither keeps nor sends them. Only the button you pick passes them on.",
+      footTask: "The task's details are only in the link itself: this page neither keeps nor sends them. Only the button you pick passes them on.",
+      allDay: "all day", noDue: "No due date", taskTile: "Task", due: (d) => `Due ${d}`,
+      day: (x) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(x.day),
+      month: (x) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" }).format(x.day),
+    },
+    he: {
+      titleEvent: "הוספה ליומן", titleTask: "הוספה למשימות", choicesEvent: "להוסיף ל…", choicesTask: "להוסיף למשימות…",
+      phoneEvent: "יומן הטלפון", phoneEventHint: "פותח \"אירוע חדש\" באפליקציית היומן שלך, כבר ממולא",
+      phoneTask: "אפליקציית המשימות בטלפון", phoneTaskHint: "פותח \"משימה חדשה\" באפליקציית המשימות שלך, כבר ממולאת",
+      googleHint: "אנדרואיד עם חשבון Google, או בדפדפן",
+      icsEvent: "קובץ יומן (\u200e.ics)", icsEventHint: "Thunderbird, Apple Calendar באייפון ובמק, וכל תוכנת יומן",
+      icsTask: "קובץ משימה (\u200e.ics)", icsTaskHint: "אפליקציית משימות בטלפון, Thunderbird במחשב, וכל תוכנת משימות",
+      outlookHint: "Outlook.com או Microsoft 365, בדפדפן",
+      copy: "העתקת הטקסט", copyHint: "להדבקה בכל אפליקציית משימות או פתקים", copied: "הועתק ✓", copyFail: "לא הצלחתי להעתיק",
+      autoOpening: "פותח באפליקציה…", autoHint: "נגיעה במסך עוצרת, והדף נשאר",
+      autoStopped: "נשארים בדף", autoStoppedHint: "אפשר לבחור למטה",
+      autoOpened: "נפתח באפליקציה", autoOpenedHint: "לא נפתח? אפשר ללחוץ על הכפתור למטה",
+      bad: "הקישור הזה לא שלם. בקש את ההודעה מחדש.",
+      footEvent: "פרטי האירוע נמצאים רק בקישור עצמו: הדף לא שומר אותם ולא שולח אותם. רק הכפתור שתבחר מעביר אותם הלאה.",
+      footTask: "פרטי המשימה נמצאים רק בקישור עצמו: הדף לא שומר אותם ולא שולח אותם. רק הכפתור שתבחר מעביר אותם הלאה.",
+      allDay: "כל היום", noDue: "בלי תאריך יעד", taskTile: "משימה", due: (d) => `עד ${d}`,
+      // "יום שלישי, 15 בדצמבר 2026"
+      day: (x) => { const f = (o) => new Intl.DateTimeFormat("he-IL", { timeZone: "UTC", ...o }).format(x.day);
+        return `${f({ weekday: "long" })}, ${x.d} ב${f({ month: "long" })} ${x.y}`; },
+      month: (x) => new Intl.DateTimeFormat("he-IL", { timeZone: "UTC", month: "long" }).format(x.day),
+    },
+  }[LANG];
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === "he" ? "rtl" : "ltr";
+  const text = (id, t) => { $(id).textContent = t; };
+  // the texts that are the same for an event and a task (the rest is set below, by kind)
+  for (const [id, k] of [["google-hint", "googleHint"], ["outlook-hint", "outlookHint"], ["copy-name", "copy"],
+    ["copy-hint", "copyHint"], ["auto-text", "autoOpening"], ["auto-hint", "autoHint"], ["bad", "bad"],
+    ["choices-title", "choicesEvent"], ["phone-name", "phoneEvent"], ["phone-hint", "phoneEventHint"],
+    ["ics-name", "icsEvent"], ["ics-hint", "icsEventHint"], ["foot", "footEvent"]]) text(id, T[k]);
+  document.title = T.titleEvent;
   const pad = (n) => String(n).padStart(2, "0");
 
   function decode(hash) {
@@ -49,7 +102,7 @@
     $("go-ics").href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
     $("go-ics").download = name;
   };
-  const dayText = (x) => `יום ${DAYS[x.day.getUTCDay()]}, ${x.d} ב${MONTHS[x.m - 1]} ${x.y}`;
+  const dayText = T.day;
 
   // On Android, open the phone's app by itself after a few seconds; any touch, key or scroll stops it and the page
   // stays. Once per link in this tab, so coming back with "back" does not open it again.
@@ -64,15 +117,15 @@
       clearTimeout(timer);
       stops.forEach((t) => removeEventListener(t, stop, true));
       box.classList.add("stopped");
-      $("auto-text").textContent = "נשארים בדף";
-      $("auto-hint").textContent = "אפשר לבחור למטה";
+      text("auto-text", T.autoStopped);
+      text("auto-hint", T.autoStoppedHint);
     };
     const timer = setTimeout(() => {
       stops.forEach((t) => removeEventListener(t, stop, true));
       try { sessionStorage.setItem(key, "1"); } catch { /* ignore */ }
       box.classList.add("stopped");
-      $("auto-text").textContent = "נפתח באפליקציה";
-      $("auto-hint").textContent = "לא נפתח? אפשר ללחוץ על הכפתור למטה";
+      text("auto-text", T.autoOpened);
+      text("auto-hint", T.autoOpenedHint);
       location.href = $("go-phone").href;
     }, WAIT);
     stops.forEach((t) => addEventListener(t, stop, { capture: true, passive: true }));
@@ -80,22 +133,22 @@
 
   // a task: an .ics file with a VTODO (TaskDav, Thunderbird, Apple Reminders through Calendar...), or copy the text
   if (e.task) {
-    document.title = `${e.title} · הוספה למשימות`;
-    document.querySelector("#choices h2").textContent = "להוסיף למשימות…";
+    document.title = `${e.title} · ${T.titleTask}`;
+    text("choices-title", T.choicesTask);
     $("title").textContent = e.title;
     if (e.y) {
-      $("tile-month").textContent = MONTHS[e.m - 1];
+      $("tile-month").textContent = T.month(e);
       $("tile-day").textContent = String(e.d);
-      $("when").textContent = `עד ${dayText(e)}` + (e.start ? ` · \u2066${localHm(e.start)}\u2069` : "");
+      $("when").textContent = T.due(dayText(e)) + (e.start ? ` · \u2066${localHm(e.start)}\u2069` : "");
     } else {
-      $("tile-month").textContent = "משימה";
+      $("tile-month").textContent = T.taskTile;
       $("tile-day").textContent = "✓";
-      $("when").textContent = "בלי תאריך יעד";
+      $("when").textContent = T.noDue;
     }
     if (e.notes) { $("where").hidden = false; $("where").textContent = e.notes; }
     for (const id of ["go-google", "go-outlook"]) $(id).hidden = true;
-    $("ics-name").textContent = "קובץ משימה (\u200e.ics)";
-    $("ics-hint").textContent = "TaskDav בטלפון, Thunderbird במחשב, וכל תוכנת משימות";
+    text("ics-name", T.icsTask);
+    text("ics-hint", T.icsTaskHint);
     const due = !e.y ? [] : e.start ? [`DUE:${utc(instant(e.y, e.m, e.d, ...e.start))}`] : [`DUE;VALUE=DATE:${e.y}${pad(e.m)}${pad(e.d)}`];
     icsFile("task.ics", ["BEGIN:VTODO", `UID:${crypto.randomUUID()}@cal-link`, `DTSTAMP:${utc(new Date())}`, ...due,
       `SUMMARY:${esc(e.title)}`, ...(e.notes ? [`DESCRIPTION:${esc(e.notes)}`] : []), "STATUS:NEEDS-ACTION", "END:VTODO"]);
@@ -105,17 +158,17 @@
       const dueMs = !e.y ? "" : e.start ? `l.due=${instant(e.y, e.m, e.d, ...e.start).getTime()};` : `l.due=${e.day.getTime()};B.allDay=true;`;
       $("go-phone").href = "intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/task;" +
         s("title", e.title) + (e.notes ? s("description", e.notes) : "") + dueMs + "end";
-      $("phone-name").textContent = "אפליקציית המשימות בטלפון";
-      $("phone-hint").textContent = "פותח \"משימה חדשה\" באפליקציית המשימות שלך, כבר ממולאת";
+      text("phone-name", T.phoneTask);
+      text("phone-hint", T.phoneTaskHint);
       $("go-phone").hidden = false;
       autoOpen();
     }
     $("go-copy").hidden = false;
     $("go-copy").addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(e.notes ? `${e.title}\n${e.notes}` : e.title); $("copy-hint").textContent = "הועתק ✓"; }
-      catch { $("copy-hint").textContent = "לא הצלחתי להעתיק"; }
+      try { await navigator.clipboard.writeText(e.notes ? `${e.title}\n${e.notes}` : e.title); text("copy-hint", T.copied); }
+      catch { text("copy-hint", T.copyFail); }
     });
-    document.querySelector(".foot").textContent = "פרטי המשימה נמצאים רק בקישור עצמו: הדף לא שומר אותם ולא שולח אותם. רק הכפתור שתבחר מעביר אותם הלאה.";
+    text("foot", T.footTask);
     $("event").hidden = false;
     $("choices").hidden = false;
     return;
@@ -133,13 +186,13 @@
   const ymdNext = `${next.getUTCFullYear()}${pad(next.getUTCMonth() + 1)}${pad(next.getUTCDate())}`;
 
   // the card
-  document.title = `${e.title} · הוספה ליומן`;
+  document.title = `${e.title} · ${T.titleEvent}`;
   $("title").textContent = e.title;
-  $("tile-month").textContent = MONTHS[e.m - 1];
+  $("tile-month").textContent = T.month(e);
   $("tile-day").textContent = String(e.d);
   const dayName = dayText(e);
   // the hours in a left-to-right island, so "18:30–20:00" isn't flipped by the Hebrew around it
-  $("when").textContent = e.start ? `${dayName} · \u2066${localHm(e.start)}${e.end ? `–${localHm(e.end)}` : ""}\u2069` : `${dayName} · כל היום`;
+  $("when").textContent = e.start ? `${dayName} · \u2066${localHm(e.start)}${e.end ? `–${localHm(e.end)}` : ""}\u2069` : `${dayName} · ${T.allDay}`;
   if (e.where) { $("where").hidden = false; $("where").textContent = `📍 ${e.where}`; }
   $("event").hidden = false;
   $("choices").hidden = false;

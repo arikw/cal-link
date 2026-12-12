@@ -11,4 +11,11 @@ location or empty; times are local to Asia/Jerusalem.
 A task uses the same page: lines `2`, title, due date `YYYYMMDD` or empty, due time `HHMM` or empty, notes or empty.
 It offers an `.ics` file with a VTODO (TaskDav on the phone, Thunderbird) and copying the text.
 
+The page is in English; add `?lang=he` before the `#` for Hebrew (right-to-left), e.g.
+`https://arikw.github.io/cal-link/?lang=he#<fragment>`.
+
+On Android the page also offers the phone's app, through an `intent:` link (action `INSERT`, type
+`vnd.android.cursor.item/event` or `vnd.android.cursor.item/task`), and opens it by itself after 3 seconds unless the
+screen is touched.
+
 Any program can make these links: build the lines, encode them, and append them after `#`.
