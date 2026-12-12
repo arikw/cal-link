@@ -51,6 +51,33 @@
   };
   const dayText = (x) => `יום ${DAYS[x.day.getUTCDay()]}, ${x.d} ב${MONTHS[x.m - 1]} ${x.y}`;
 
+  // On Android, open the phone's app by itself after a few seconds; any touch, key or scroll stops it and the page
+  // stays. Once per link in this tab, so coming back with "back" does not open it again.
+  const autoOpen = () => {
+    const key = `opened:${location.hash}`, WAIT = 3000;
+    try { if (sessionStorage.getItem(key)) return; } catch { /* storage off: still fine */ }
+    const box = $("auto");
+    box.hidden = false;
+    box.style.setProperty("--wait", `${WAIT}ms`);
+    const stops = ["pointerdown", "touchstart", "keydown", "wheel"];
+    const stop = () => {
+      clearTimeout(timer);
+      stops.forEach((t) => removeEventListener(t, stop, true));
+      box.classList.add("stopped");
+      $("auto-text").textContent = "נשארים בדף";
+      $("auto-hint").textContent = "אפשר לבחור למטה";
+    };
+    const timer = setTimeout(() => {
+      stops.forEach((t) => removeEventListener(t, stop, true));
+      try { sessionStorage.setItem(key, "1"); } catch { /* ignore */ }
+      box.classList.add("stopped");
+      $("auto-text").textContent = "נפתח באפליקציה";
+      $("auto-hint").textContent = "לא נפתח? אפשר ללחוץ על הכפתור למטה";
+      location.href = $("go-phone").href;
+    }, WAIT);
+    stops.forEach((t) => addEventListener(t, stop, { capture: true, passive: true }));
+  };
+
   // a task: an .ics file with a VTODO (TaskDav, Thunderbird, Apple Reminders through Calendar...), or copy the text
   if (e.task) {
     document.title = `${e.title} · הוספה למשימות`;
@@ -79,8 +106,9 @@
       $("go-phone").href = "intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/task;" +
         s("title", e.title) + (e.notes ? s("description", e.notes) : "") + dueMs + "end";
       $("phone-name").textContent = "אפליקציית המשימות בטלפון";
-      $("phone-hint").textContent = "פותח \"משימה חדשה\" ב־TaskDav, כבר ממולאת";
+      $("phone-hint").textContent = "פותח \"משימה חדשה\" באפליקציית המשימות שלך, כבר ממולאת";
       $("go-phone").hidden = false;
+      autoOpen();
     }
     $("go-copy").hidden = false;
     $("go-copy").addEventListener("click", async () => {
@@ -124,6 +152,7 @@
       s("title", e.title) + (e.where ? s("eventLocation", e.where) : "") + `l.beginTime=${t0};l.endTime=${t1};` +
       (e.start ? "" : "B.allDay=true;S.eventTimezone=UTC;") + "end";
     $("go-phone").hidden = false;
+    autoOpen();
   }
 
   // 2. Google Calendar

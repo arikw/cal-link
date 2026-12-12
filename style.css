@@ -39,5 +39,20 @@ h1 { margin: 0 0 2px; font-size: 1.3rem; line-height: 1.3; }
 a.choice:first-of-type { border-color: var(--accent); }
 button.choice { font: inherit; text-align: start; width: 100%; }
 
+/* opening the phone's app by itself after a few seconds, unless the screen is touched */
+.auto { position: relative; overflow: hidden; margin-top: 16px; display: flex; gap: 14px; align-items: center;
+  padding: 14px 16px; border-radius: 14px; background: var(--accent-soft); border: 1px solid var(--accent); }
+.auto span:last-of-type { display: grid; }
+.auto small { color: var(--muted); font-size: .86rem; }
+.spin { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--line);
+  border-top-color: var(--accent); animation: spin .8s linear infinite; }
+.bar { position: absolute; inset: auto 0 0 auto; height: 4px; width: 100%; background: var(--accent);
+  transform-origin: right; animation: bar var(--wait, 3s) linear forwards; }
+.auto.stopped .spin { animation: none; border-top-color: var(--line); }
+.auto.stopped .bar { animation: none; transform: scaleX(0); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+
 .bad { color: var(--alert); font-weight: 600; text-align: center; margin-top: 30px; }
 .foot { margin-top: 22px; color: var(--muted); font-size: .82rem; text-align: center; }
