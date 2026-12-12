@@ -30,7 +30,7 @@
       bad: "This link is incomplete. Ask for the message again.",
       footEvent: "The event's details are only in the link itself: this page neither keeps nor sends them. Only the button you pick passes them on.",
       footTask: "The task's details are only in the link itself: this page neither keeps nor sends them. Only the button you pick passes them on.",
-      allDay: "all day", noDue: "No due date", taskTile: "Task", due: (d) => `Due ${d}`,
+      allDay: "all day", noDue: "No due date", taskTile: "Task", due: (d) => `Due ${d}`, overdue: "⚠️ Overdue",
       day: (x) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(x.day),
       month: (x) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" }).format(x.day),
     },
@@ -49,7 +49,7 @@
       bad: "הקישור הזה לא שלם. בקש את ההודעה מחדש.",
       footEvent: "פרטי האירוע נמצאים רק בקישור עצמו: הדף לא שומר אותם ולא שולח אותם. רק הכפתור שתבחר מעביר אותם הלאה.",
       footTask: "פרטי המשימה נמצאים רק בקישור עצמו: הדף לא שומר אותם ולא שולח אותם. רק הכפתור שתבחר מעביר אותם הלאה.",
-      allDay: "כל היום", noDue: "בלי תאריך יעד", taskTile: "משימה", due: (d) => `עד ${d}`,
+      allDay: "כל היום", noDue: "בלי תאריך יעד", taskTile: "משימה", due: (d) => `עד ${d}`, overdue: "⚠️ עבר הזמן",
       // "יום שלישי, 15 בדצמבר 2026"
       day: (x) => { const f = (o) => new Intl.DateTimeFormat("he-IL", { timeZone: "UTC", ...o }).format(x.day);
         return `${f({ weekday: "long" })}, ${x.d} ב${f({ month: "long" })} ${x.y}`; },
@@ -169,6 +169,9 @@
       $("tile-month").textContent = T.month(e);
       $("tile-day").textContent = String(e.d);
       $("when").textContent = T.due(dayText(e)) + (e.start ? ` · \u2066${localHm(e.start)}\u2069` : "");
+      // past due: the time, or the end of the day when there is none
+      const dueAt = e.start ? instant(e.y, e.m, e.d, ...e.start) : instant(e.y, e.m, e.d, 23, 59);
+      if (dueAt < new Date()) { $("late").hidden = false; $("late").textContent = T.overdue; }
     } else {
       $("tile-month").textContent = T.taskTile;
       $("tile-day").textContent = "✓";
