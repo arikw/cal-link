@@ -4,9 +4,10 @@
 // Shorter: "3" (event) and "4" (task) are the same lines in a compact encoding: a byte below 0x80 is that ASCII
 // character, 0xE0–0xFA is a Hebrew letter (א–ת), and 0xFF is followed by one character in UTF-8 (anything else,
 // emoji included). Hebrew then takes one byte a letter instead of two.
+// "#~" before the base64url: the bytes are compressed with raw DEFLATE (worth it only for longer texts).
 // Times are local to Asia/Jerusalem. Text goes in with textContent only. English, or Hebrew with ?he (or ?lang=he).
 "use strict";
-(() => {
+(async () => {
   const TZ = "Asia/Jerusalem";
   const $ = (id) => document.getElementById(id);
 
@@ -81,10 +82,19 @@
     return out;
   }
 
-  function decode(hash) {
+  // The fragment's bytes. "#~…" means they were squeezed with raw DEFLATE (no header, no checksum) before base64url;
+  // the maker uses it only when it comes out shorter.
+  async function fragmentBytes(hash) {
+    const zipped = hash.startsWith("#~");
+    const b64 = hash.replace(/^#~?/, "").replace(/-/g, "+").replace(/_/g, "/");
+    const bytes = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
+    if (!zipped) return bytes;
+    const out = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")));
+    return new Uint8Array(await out.arrayBuffer());
+  }
+
+  function decode(bytes) {
     try {
-      const b64 = hash.replace(/^#/, "").replace(/-/g, "+").replace(/_/g, "/");
-      const bytes = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
       const compact = bytes[0] === 0x33 || bytes[0] === 0x34; // "3" or "4"
       const [v, title, date, start, end, where] = (compact ? unpack(bytes) : utf8.decode(bytes)).split("\n");
       const task = v === "2" || v === "4";
@@ -110,7 +120,7 @@
     return new Date(guess - (asLocal - guess));
   }
 
-  const e = decode(location.hash);
+  const e = decode(await fragmentBytes(location.hash).catch(() => new Uint8Array()));
   if (!e) { $("bad").hidden = false; return; }
   const utc = (t) => t.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const localHm = (hm) => `${pad(hm[0])}:${pad(hm[1])}`;

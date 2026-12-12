@@ -29,6 +29,10 @@ def pack(text):  # then base64url without the "=" padding
     return bytes(out)
 ```
 
+Compressed: when it comes out shorter (longer texts), the packed bytes may be compressed with raw DEFLATE (no header,
+no checksum: `zlib.compressobj(9, zlib.DEFLATED, -15)`), and the fragment then starts with `~`:
+`#~<base64url of the compressed bytes>`. A maker should try both and keep the shorter.
+
 On Android the page also offers the phone's app, through an `intent:` link (action `INSERT`, type
 `vnd.android.cursor.item/event` or `vnd.android.cursor.item/task`), and opens it by itself after 3 seconds unless the
 screen is touched.
