@@ -72,6 +72,16 @@
     const due = !e.y ? [] : e.start ? [`DUE:${utc(instant(e.y, e.m, e.d, ...e.start))}`] : [`DUE;VALUE=DATE:${e.y}${pad(e.m)}${pad(e.d)}`];
     icsFile("task.ics", ["BEGIN:VTODO", `UID:${crypto.randomUUID()}@cal-link`, `DTSTAMP:${utc(new Date())}`, ...due,
       `SUMMARY:${esc(e.title)}`, ...(e.notes ? [`DESCRIPTION:${esc(e.notes)}`] : []), "STATUS:NEEDS-ACTION", "END:VTODO"]);
+    // the phone's tasks app (Android): an "insert task" intent; TaskDav takes it, filled in, saved only on its save
+    if (/Android/i.test(navigator.userAgent)) {
+      const s = (k, v) => `S.${k}=${encodeURIComponent(v)};`;
+      const dueMs = !e.y ? "" : e.start ? `l.due=${instant(e.y, e.m, e.d, ...e.start).getTime()};` : `l.due=${e.day.getTime()};B.allDay=true;`;
+      $("go-phone").href = "intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/task;" +
+        s("title", e.title) + (e.notes ? s("description", e.notes) : "") + dueMs + "end";
+      $("phone-name").textContent = "אפליקציית המשימות בטלפון";
+      $("phone-hint").textContent = "פותח \"משימה חדשה\" ב־TaskDav, כבר ממולאת";
+      $("go-phone").hidden = false;
+    }
     $("go-copy").hidden = false;
     $("go-copy").addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(e.notes ? `${e.title}\n${e.notes}` : e.title); $("copy-hint").textContent = "הועתק ✓"; }
