@@ -11,8 +11,23 @@ location or empty; times are local to Asia/Jerusalem.
 A task uses the same page: lines `2`, title, due date `YYYYMMDD` or empty, due time `HHMM` or empty, notes or empty.
 It offers an `.ics` file with a VTODO (TaskDav on the phone, Thunderbird) and copying the text.
 
-The page is in English; add `?lang=he` before the `#` for Hebrew (right-to-left), e.g.
-`https://arikw.github.io/cal-link/?lang=he#<fragment>`.
+The page is in English; add `?he` (or `?lang=he`) before the `#` for Hebrew (right-to-left), e.g.
+`https://arikw.github.io/cal-link/?he#<fragment>`.
+
+Shorter links: versions `3` (event) and `4` (task) carry the same lines in a compact encoding instead of UTF-8. A
+byte below `0x80` is that ASCII character, `0xE0`–`0xFA` is a Hebrew letter (א–ת), and `0xFF` is followed by one
+character in UTF-8 (anything else, emoji included). Hebrew text then takes about a third less room in the link.
+
+```python
+def pack(text):  # then base64url without the "=" padding
+    out = bytearray()
+    for ch in text:
+        o = ord(ch)
+        if o < 0x80: out.append(o)
+        elif 0x5D0 <= o <= 0x5EA: out.append(0xE0 + o - 0x5D0)
+        else: out += b"\xff" + ch.encode()
+    return bytes(out)
+```
 
 On Android the page also offers the phone's app, through an `intent:` link (action `INSERT`, type
 `vnd.android.cursor.item/event` or `vnd.android.cursor.item/task`), and opens it by itself after 3 seconds unless the

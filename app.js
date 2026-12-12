@@ -1,13 +1,16 @@
 // cal-link: one event or task in the link's #fragment (never sent to any server), shown with the ways to add it.
 // The fragment: base64url of UTF-8 lines. An event: "1", title, date YYYYMMDD, start HHMM or "", end HHMM or "",
 // location or "". A task: "2", title, due date YYYYMMDD or "", due time HHMM or "", notes or "".
-// Times are local to Asia/Jerusalem. Text goes in with textContent only. English, or Hebrew with ?lang=he.
+// Shorter: "3" (event) and "4" (task) are the same lines in a compact encoding: a byte below 0x80 is that ASCII
+// character, 0xE0–0xFA is a Hebrew letter (א–ת), and 0xFF is followed by one character in UTF-8 (anything else,
+// emoji included). Hebrew then takes one byte a letter instead of two.
+// Times are local to Asia/Jerusalem. Text goes in with textContent only. English, or Hebrew with ?he (or ?lang=he).
 "use strict";
 (() => {
   const TZ = "Asia/Jerusalem";
   const $ = (id) => document.getElementById(id);
 
-  // The language: English, or Hebrew with ?lang=he (also ?he) before the #.
+  // The language: English, or Hebrew with ?he (also ?lang=he) before the #.
   const q = new URLSearchParams(location.search);
   const LANG = (q.get("lang") || (q.has("he") ? "he" : "")).toLowerCase() === "he" ? "he" : "en";
   const T = {
@@ -63,13 +66,29 @@
   document.title = T.titleEvent;
   const pad = (n) => String(n).padStart(2, "0");
 
+  const utf8 = new TextDecoder("utf-8", { fatal: true });
+  function unpack(bytes) {
+    let out = "";
+    for (let i = 0; i < bytes.length;) {
+      const b = bytes[i];
+      if (b < 0x80) { out += String.fromCharCode(b); i++; }
+      else if (b >= 0xe0 && b <= 0xfa) { out += String.fromCharCode(0x05d0 + b - 0xe0); i++; }
+      else if (b === 0xff) {
+        const lead = bytes[i + 1], n = lead >= 0xf0 ? 4 : lead >= 0xe0 ? 3 : lead >= 0xc0 ? 2 : 1;
+        out += utf8.decode(bytes.subarray(i + 1, i + 1 + n)); i += 1 + n;
+      } else throw new Error("bad byte");
+    }
+    return out;
+  }
+
   function decode(hash) {
     try {
       const b64 = hash.replace(/^#/, "").replace(/-/g, "+").replace(/_/g, "/");
       const bytes = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
-      const [v, title, date, start, end, where] = new TextDecoder("utf-8", { fatal: true }).decode(bytes).split("\n");
-      const task = v === "2";
-      if ((v !== "1" && !task) || !title) return null;
+      const compact = bytes[0] === 0x33 || bytes[0] === 0x34; // "3" or "4"
+      const [v, title, date, start, end, where] = (compact ? unpack(bytes) : utf8.decode(bytes)).split("\n");
+      const task = v === "2" || v === "4";
+      if (!["1", "2", "3", "4"].includes(v) || !title) return null;
       const hm = (x) => (/^\d{4}$/.test(x || "") && +x.slice(0, 2) < 24 && +x.slice(2) < 60 ? [+x.slice(0, 2), +x.slice(2)] : null);
       if (task && !date) return { task, title: title.slice(0, 200), notes: (end || "").slice(0, 1000) };
       if (!/^\d{8}$/.test(date || "")) return null;
